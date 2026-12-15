@@ -25,18 +25,20 @@ let starts = new Int32Array(cap).fill(-1);
 let lens = new Int32Array(cap);
 let counts = new Int32Array(cap);
 let hashes = new Int32Array(cap);
-let occ = [];
+let occ = new Int32Array(cap);
+let occLen = 0;
 
 function grow() {
-  const oldStarts = starts, oldLens = lens, oldCounts = counts, oldHashes = hashes, oldOcc = occ;
+  const oldStarts = starts, oldLens = lens, oldCounts = counts, oldHashes = hashes, oldOcc = occ, oldLen = occLen;
   cap <<= 1;
   mask = cap - 1;
   starts = new Int32Array(cap).fill(-1);
   lens = new Int32Array(cap);
   counts = new Int32Array(cap);
   hashes = new Int32Array(cap);
-  occ = [];
-  for (let k = 0; k < oldOcc.length; k++) {
+  occ = new Int32Array(cap);
+  occLen = 0;
+  for (let k = 0; k < oldLen; k++) {
     const o = oldOcc[k];
     let idx = oldHashes[o] & mask;
     while (starts[idx] >= 0) idx = (idx + 1) & mask;
@@ -44,7 +46,7 @@ function grow() {
     lens[idx] = oldLens[o];
     counts[idx] = oldCounts[o];
     hashes[idx] = oldHashes[o];
-    occ.push(idx);
+    occ[occLen++] = idx;
   }
 }
 
@@ -66,8 +68,8 @@ for (let i = 0; i <= n; i++) {
         lens[idx] = len;
         counts[idx] = 1;
         hashes[idx] = h;
-        occ.push(idx);
-        if (occ.length > (cap >> 1) + (cap >> 3)) grow();
+        occ[occLen++] = idx;
+        if (occLen > (cap >> 1) + (cap >> 3)) grow();
         break;
       }
       if (hashes[idx] === h && lens[idx] === len) {
@@ -86,7 +88,7 @@ for (let i = 0; i <= n; i++) {
 // Partial selection: keep the best 10 (count desc, then word asc).
 // Words are materialised only for candidates that can make the list.
 const top = [];
-for (let k = 0; k < occ.length; k++) {
+for (let k = 0; k < occLen; k++) {
   const idx = occ[k];
   const c = counts[idx];
   if (top.length === 10 && c < top[9][1]) continue;
